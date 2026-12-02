@@ -194,17 +194,17 @@ scripts/test.sh    # tests, en una carpeta temporal
 Los tests usan el `docs` instalado. Para probar con una copia de docs-cli:
 `DOCS_CLI_DIR=~/docs-cli scripts/test.sh`.
 
-Para publicar una release, en GitHub: **Actions → Release → Run workflow**,
-con la versión (por ejemplo `0.3.0`). La action cambia `WIKI_VERSION` en
-`scripts/wiki.sh`, instala docs-cli (la versión de `DOCS_CLI_MIN`), pasa los
-tests y, si pasan, hace commit de la versión, crea el tag `v0.3.0` y publica
-`wiki-0.3.0.tar.gz`, con los scripts, la configuración y el tema, pero sin los
-artículos ni el cliente. Es lo que descargan `install.sh` y `wiki update`.
-
-También vale a mano: cambia `WIKI_VERSION`, haz commit y sube un tag con esa
-misma versión:
+Para publicar una release, sube un tag con la versión:
 
 ```bash
 git tag v0.3.0
-git push origin HEAD v0.3.0
+git push origin v0.3.0
 ```
+
+GitHub Actions toma la versión del tag y la pone en `scripts/wiki.sh` del
+paquete (no hace falta cambiar `WIKI_VERSION` antes), instala docs-cli (la
+versión de `DOCS_CLI_MIN`), pasa los tests y publica `wiki-0.3.0.tar.gz`, con
+los scripts, la configuración y el tema, pero sin los artículos ni el cliente.
+Es lo que descargan `install.sh` y `wiki update`. Si los tests fallan, no se
+publica nada: borra el tag (`git push --delete origin v0.3.0` y
+`git tag -d v0.3.0`), arréglalo y vuelve a subirlo.
