@@ -15,11 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # docs-cli, para los tests: la serie que pide scripts/wiki.sh
+      # docs-cli, para los tests: la versión que pide scripts/wiki.sh
       - name: Instalar docs-cli
         run: |
           min="$(sed -n 's/^DOCS_CLI_MIN="\(.*\)"/\1/p' scripts/wiki.sh)"
-          curl -fsSL https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh | bash -s -- "${min%.*}"
+          curl -fsSL https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh | bash -s -- "$min"
 
       - name: Comprobar que el tag coincide con la versión
         run: |

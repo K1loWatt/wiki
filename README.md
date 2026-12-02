@@ -10,9 +10,25 @@ tiene la configuración y el tema de la wiki, y `scripts/wiki.sh`, el script del
 proyecto que docs carga.
 
 Funciona en Linux. Necesita `git`, `curl`, `vim`, `hugo` (0.123 o posterior) y
-`firefox`, y docs-cli 0.3.x (el instalador lo pone si falta).
+`firefox`, y docs-cli 0.3.x.
 
 ## Instalación
+
+### 1. docs-cli
+
+La wiki necesita docs-cli 0.3.x (desde la 0.3.0). Se instala una vez por
+usuario, aparte de este repo, desde su release:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh | bash -s -- 0.3.0
+docs version    # 0.3.0
+```
+
+Instala `docs` en `~/.local/bin`. Si esa carpeta no está en tu PATH, añade a
+`~/.bashrc`: `export PATH="$HOME/.local/bin:$PATH"`. Si el blog ya lo
+instaló, no hace falta repetirlo.
+
+### 2. La wiki
 
 ```bash
 git clone <url de este repo>
@@ -41,12 +57,9 @@ hugo server    # compruébalo en http://localhost:1313
 
 El instalador:
 
-- comprueba si `docs` está instalado y es compatible con la wiki (docs-cli
-  0.3.x, desde la 0.3.0). Si lo es, no lo toca. Si falta o es más antiguo,
-  instala la última 0.3.x desde las releases de docs-cli:
-  `curl -fsSL https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh | bash -s -- 0.3`.
-  Si es más nuevo (0.4 o posterior), para sin cambiarlo: actualiza antes la
-  wiki
+- comprueba que `docs` está instalado y es compatible con la wiki (docs-cli
+  0.3.x, desde la 0.3.0). Si no, para y muestra el comando del paso 1. No
+  instala ni cambia docs-cli
 - pregunta el alias del proyecto (por defecto, `wiki`) y la ruta de la wiki
   (por defecto, la carpeta de este repo, como en el blog) y, si no existe, la crea
 - registra la wiki en docs: `docs project add wiki <ruta> scripts/wiki.sh`
@@ -66,8 +79,9 @@ La wiki funciona con docs-cli 0.3.x: `DOCS_CLI_MIN="0.3.0"` en
 `scripts/wiki.sh`. Mientras docs-cli sea 0.x, una versión menor nueva (0.4)
 puede romper la compatibilidad, así que la wiki no la acepta: si el `docs`
 instalado no es compatible, los comandos de la wiki paran y dicen qué
-instalar. Para pasar a una serie nueva, cambia `DOCS_CLI_MIN`, comprueba que
-los tests pasan y vuelve a ejecutar el instalador.
+instalar. Para pasar a otra versión, cambia `DOCS_CLI_MIN`, instálala con el
+comando del paso 1, comprueba que los tests pasan y vuelve a ejecutar el
+instalador.
 
 ## Uso
 
@@ -154,6 +168,6 @@ git tag v0.2.0
 git push origin HEAD v0.2.0
 ```
 
-GitHub Actions instala docs-cli (la serie de `DOCS_CLI_MIN`), pasa los tests y
+GitHub Actions instala docs-cli (la versión de `DOCS_CLI_MIN`), pasa los tests y
 publica el `.tar.gz`, con los scripts, la configuración y el tema, pero sin los
 artículos ni el cliente.

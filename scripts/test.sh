@@ -6,7 +6,7 @@
 # Necesita un docs compatible con la wiki: el instalado (docs en el PATH o
 # ~/.local/bin/docs) o el de una copia de docs-cli:
 #   DOCS_CLI_DIR=~/docs-cli scripts/test.sh
-# No usa la red: get.sh se sustituye por uno que copia ese docs.
+# Ese docs se copia al HOME temporal, como si estuviera instalado.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -55,13 +55,6 @@ check() {  # $1 = descripción, resto = comando que tiene que funcionar
     local name="$1"; shift
     if "$@"; then echo "  ok    $name"; else echo "  FALLO $name"; failed=1; fi
 }
-# get.sh simulado: apunta con qué argumentos se llama e instala el docs real
-cat > "$TMP/get.sh" <<SH
-echo "\$*" >> "$TMP/get.log"
-mkdir -p "\$HOME/.local/bin"
-install -m 755 "$REAL_DOCS" "\$HOME/.local/bin/docs"
-SH
-export DOCS_CLI_GET="file://$TMP/get.sh"
 fake_docs() {  # $1 = versión: deja instalado un docs que dice tener esa versión
     mkdir -p "$HOME/.local/bin"
     sed "s/^DOCS_CLI_VERSION=.*/DOCS_CLI_VERSION=\"$1\"/" "$REAL_DOCS" > "$DOCS"
@@ -80,6 +73,14 @@ cp -r "$ROOT/scripts" "$REPO/"
 cp -r "$ROOT/hugo.toml" "$ROOT/themes" "$REPO/"
 echo privado | tee "$REPO/content/_index.md" > "$REPO/content/privado/_index.md"
 
+# Sin docs: el instalador para, dice cómo instalarlo y no crea nada
+out="$(printf '\n\n' | bash "$REPO/scripts/install.sh" 2>&1)"
+check "sin docs: para"                  has "$out" "docs (docs-cli) no está instalado"
+check "y dice cómo instalarlo"          has "$out" "get.sh | bash -s -- $MIN"
+check "y no crea nada"                  test ! -e "$WIKI" -a ! -e "$XDG_CONFIG_HOME/docs-cli/projects"
+mkdir -p "$HOME/.local/bin"
+install -m 755 "$REAL_DOCS" "$DOCS"     # docs instalado aparte, como dice el README
+
 # La ruta de la versión 0.1 se ofrece por defecto
 mkdir -p "$XDG_CONFIG_HOME/docs-cli"
 printf 'DOCS_DIR="%s"\n' "$W" > "$XDG_CONFIG_HOME/docs-cli/config"
@@ -87,8 +88,6 @@ printf '\n\n' | bash "$REPO/scripts/install.sh" >/dev/null 2>&1
 check "install.sh no copia artículos"   test -f "$C/_index.md" -a ! -e "$C/privado"
 check "install.sh no copia la portada"  fails_grep privado "$C/_index.md"
 check "install.sh crea la wiki"         test -f "$W/themes/wiki-dark/theme.toml"
-check "sin docs, lo instala"            test -x "$DOCS"
-check "con get.sh, la serie de la wiki" test "$(cat "$TMP/get.log")" = "${MIN%.*}"
 check "install.sh crea el atajo wiki"   test -x "$WIKI"
 check "registra el proyecto en docs"    test "$("$DOCS" --wiki path)" = "$W"
 check "con el script de la wiki"        grep -qF "$REPO/scripts/wiki.sh" "$XDG_CONFIG_HOME/docs-cli/projects"
@@ -101,7 +100,6 @@ check "dentro de la wiki, docs la elige" test "$(cd "$C" && "$DOCS" path)" = "$W
 echo "portada editada" >> "$C/_index.md"
 printf '\n\n' | bash "$ROOT/scripts/install.sh" >/dev/null 2>&1
 check "reinstalar conserva la wiki"     grep -q "portada editada" "$C/_index.md"
-check "con docs compatible, no lo instala" test "$(grep -c . "$TMP/get.log")" = 1
 
 printf 'notas\n%s\n' "$TMP/notas" | bash "$ROOT/scripts/install.sh" >/dev/null 2>&1
 check "se puede elegir el alias"        test "$("$DOCS" --notas path)" = "$TMP/notas"
@@ -131,18 +129,19 @@ check "funciona recién clonado"         test -f "$REPO/content/_index.md"
 check "por defecto usa el repo"        test "$(XDG_CONFIG_HOME="$TMP/otra" "$DOCS" --clon path)" = "$REPO"
 printf '\n\n' | bash "$ROOT/scripts/install.sh" >/dev/null 2>&1   # el atajo vuelve a --wiki
 
-# Versiones de docs: la wiki vale con la serie de DOCS_CLI_MIN (p. ej. 0.3.x)
+# Versiones de docs: la wiki vale con la serie de DOCS_CLI_MIN (p. ej. 0.3.x).
+# Si no es compatible, el instalador para, dice cómo instalarla y no la toca.
 IFS=. read -r major minor _ <<< "$MIN"
-fake_docs "$major.$((minor + 1)).0"         # más nuevo: no se toca
+fake_docs "$major.$((minor + 1)).0"
 out="$(printf '\n\n' | bash "$ROOT/scripts/install.sh" 2>&1)"
-check "docs más nuevo: no lo cambia"    test "$("$DOCS" version)" = "$major.$((minor + 1)).0"
-check "docs más nuevo: avisa"           has "$out" "funciona con la $major.$minor.x"
+check "docs más nuevo: para"            has "$out" "no es compatible con la wiki"
+check "y dice cómo instalar la mínima"  has "$out" "get.sh | bash -s -- $MIN"
+check "y no lo cambia"                  test "$("$DOCS" version)" = "$major.$((minor + 1)).0"
 check "docs más nuevo: wiki no va"      has "$(wiki '' path)" "la wiki necesita docs-cli $major.$minor.x"
 if (( minor > 0 )); then
-    fake_docs "$major.$((minor - 1)).9"     # más antiguo: se actualiza
-    printf '\n\n' | bash "$ROOT/scripts/install.sh" >/dev/null 2>&1
-    check "docs antiguo: lo actualiza"  test "$("$DOCS" version)" = "$REAL_VERSION"
-    check "docs antiguo: con get.sh"    test "$(tail -n 1 "$TMP/get.log")" = "$major.$minor"
+    fake_docs "$major.$((minor - 1)).9"
+    out="$(printf '\n\n' | bash "$ROOT/scripts/install.sh" 2>&1)"
+    check "docs antiguo: para"          has "$out" "no es compatible con la wiki"
 fi
 fake_docs "$MIN"
 check "docs con la versión mínima: va" test "$(wiki '' path)" = "$W"

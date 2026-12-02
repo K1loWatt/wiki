@@ -13,7 +13,7 @@ WIKI_VERSION="0.2.0"
 
 # Versión de docs-cli con la que funciona la wiki: cualquier 0.3.x desde la
 # 0.3.0. La 0.4 puede romper cosas (docs-cli es 0.x), así que no se acepta.
-# scripts/install.sh lee de aquí qué versión instalar.
+# Los instaladores instalan exactamente esta versión (la leen de aquí).
 DOCS_CLI_MIN="0.3.0"
 docs_cli_compatible() {  # $1 = versión de docs → falla si no es compatible
     local IFS=.
@@ -26,7 +26,7 @@ docs_cli_compatible() {  # $1 = versión de docs → falla si no es compatible
     fi
 }
 docs_cli_compatible "$DOCS_CLI_VERSION" \
-    || die "la wiki necesita docs-cli ${DOCS_CLI_MIN%.*}.x (desde la $DOCS_CLI_MIN) y tienes la $DOCS_CLI_VERSION. Vuelve a ejecutar scripts/install.sh de la wiki o instálala con: curl -fsSL https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh | bash -s -- ${DOCS_CLI_MIN%.*}"
+    || die "la wiki necesita docs-cli ${DOCS_CLI_MIN%.*}.x (desde la $DOCS_CLI_MIN) y tienes la $DOCS_CLI_VERSION. Vuelve a ejecutar scripts/install.sh de la wiki o instálala con: curl -fsSL https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh | bash -s -- $DOCS_CLI_MIN"
 
 # Los artículos van en content/ directamente (y el sitio es de Hugo: se usan
 # los valores por defecto de CONTENT_ROOT, INDEX_FILE y hook_serve)

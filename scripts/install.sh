@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Instala y configura la wiki con el cliente común `docs` (docs-cli):
-#   - si ya hay un docs compatible (DOCS_CLI_MIN en scripts/wiki.sh), no lo
-#     toca; si no lo hay o es más antiguo, instala la última versión
-#     compatible desde su release (get.sh de docs-cli, con curl)
+#   - comprueba que docs (docs-cli) está instalado y es compatible
+#     (DOCS_CLI_MIN en scripts/wiki.sh); si no, para y dice cómo instalarlo.
+#     docs-cli no se instala aquí: mira el README
 #   - pide el alias del proyecto (por defecto, wiki) y la ruta de la wiki
 #   - si en esa ruta no hay wiki, la crea con la configuración y el tema de
 #     este repo
@@ -17,8 +17,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="$ROOT/scripts/wiki.sh"
-# Instalador de docs-cli desde sus releases (se puede cambiar para pruebas)
-DOCS_CLI_GET="${DOCS_CLI_GET:-https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh}"
 OLD_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/docs-cli/config"   # versión 0.1
 LOCAL_BIN="$HOME/.local/bin"
 
@@ -45,35 +43,22 @@ find_docs() {
     [[ -z "$DOCS" ]] || VERSION="$("$DOCS" version 2>/dev/null || true)"
 }
 
-get_docs() {
-    local min series newest
+# docs tiene que estar instalado y ser compatible; si no, se para aquí
+check_docs() {
+    local min install
     min="$(sed -n 's/^DOCS_CLI_MIN="\(.*\)"/\1/p' "$SCRIPT")"
     [[ -n "$min" ]] || die "No encuentro DOCS_CLI_MIN en $SCRIPT"
-    series="${min%.*}"
+    install="curl -fsSL https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh | bash -s -- $min"
 
     find_docs
     if compatible "$VERSION"; then
-        ok "docs $VERSION ya está instalado ($DOCS)"
+        ok "docs $VERSION instalado ($DOCS)"
         return
     fi
-    if [[ -n "$VERSION" ]]; then
-        newest="$(printf '%s\n%s\n' "$VERSION" "$min" | sort -V | tail -n 1)"
-        # Más nuevo que la serie de la wiki: no se cambia, porque otros
-        # proyectos (el blog) pueden necesitarlo así
-        [[ "$newest" != "$VERSION" ]] \
-            || die "Tienes docs $VERSION ($DOCS), pero esta wiki funciona con la $series.x. Actualiza la wiki (git pull) y vuelve a ejecutar el instalador."
-        warn "docs $VERSION es antiguo para la wiki: se instala la última $series.x"
-    else
-        echo "docs no está instalado: se instala la última $series.x"
-    fi
-
-    # La salida de get.sh (sus avisos y consejos) no hace falta: el resultado
-    # se comprueba y se dice abajo. Sus errores sí se ven.
-    curl -fsSL "$DOCS_CLI_GET" | bash -s -- "$series" >/dev/null \
-        || die "No se pudo instalar docs-cli. Prueba a mano: curl -fsSL $DOCS_CLI_GET | bash -s -- $series"
-    find_docs
-    compatible "$VERSION" || die "Se instaló docs-cli, pero no es compatible (${VERSION:-sin versión})"
-    ok "docs $VERSION instalado en $DOCS"
+    [[ -n "$DOCS" ]] || die "docs (docs-cli) no está instalado. Instálalo y vuelve a ejecutar este script:
+   $install"
+    die "docs $VERSION ($DOCS) no es compatible con la wiki, que necesita la ${min%.*}.x desde la $min. Instala la $min y vuelve a ejecutar este script:
+   $install"
 }
 
 create_home() {
@@ -93,7 +78,7 @@ MD
     ok "Wiki creada"
 }
 
-get_docs
+check_docs
 
 while true; do
     read -r -p "Alias del proyecto en docs [wiki]: " alias
