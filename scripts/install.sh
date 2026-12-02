@@ -67,7 +67,9 @@ get_docs() {
         echo "docs no está instalado: se instala la última $series.x"
     fi
 
-    curl -fsSL "$DOCS_CLI_GET" | bash -s -- "$series" \
+    # La salida de get.sh (sus avisos y consejos) no hace falta: el resultado
+    # se comprueba y se dice abajo. Sus errores sí se ven.
+    curl -fsSL "$DOCS_CLI_GET" | bash -s -- "$series" >/dev/null \
         || die "No se pudo instalar docs-cli. Prueba a mano: curl -fsSL $DOCS_CLI_GET | bash -s -- $series"
     find_docs
     compatible "$VERSION" || die "Se instaló docs-cli, pero no es compatible (${VERSION:-sin versión})"

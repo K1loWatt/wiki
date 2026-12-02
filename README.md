@@ -16,8 +16,28 @@ Funciona en Linux. Necesita `git`, `curl`, `vim`, `hugo` (0.123 o posterior) y
 
 ```bash
 git clone <url de este repo>
+cd wiki
 bash scripts/install.sh
 ```
+
+Recién clonado, el repo solo trae la configuración (`hugo.toml`), el tema
+(`themes/`) y los scripts: no hay `content/` ni las demás carpetas de Hugo,
+porque los artículos no se suben nunca (mira [Cómo se guardan los
+artículos](#cómo-se-guardan-los-artículos)). El instalador crea `content/` con
+la portada. Si prefieres prepararlo a mano, sin el instalador:
+
+```bash
+# Las carpetas de un sitio de Hugo. Solo content/ es necesaria; las demás
+# (las que crea «hugo new site») sirven para sobrescribir cosas del tema.
+mkdir -p content/images archetypes assets data i18n layouts static
+
+# La portada (el artículo «/»)
+printf -- '---\ntitle: "Mi wiki"\n---\n\nEsta es la portada.\n' > content/_index.md
+
+hugo server    # compruébalo en http://localhost:1313
+```
+
+`hugo new site . --force` no vale aquí: se niega porque `hugo.toml` ya existe.
 
 El instalador:
 
