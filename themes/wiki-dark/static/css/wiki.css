@@ -1,0 +1,490 @@
+/* Fuentes incluidas en el tema (static/fonts/, licencia OFL): no se carga
+   nada de internet. Bricolage Grotesque para los títulos, IBM Plex Sans para
+   el texto y JetBrains Mono para el código. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/plex-sans.woff2") format("woff2");
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/plex-sans-italic.woff2") format("woff2");
+  font-weight: 100 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Cambia estos valores para ajustar los colores del tema. */
+  --bg: #15181c;
+  --bg-side: #111417;
+  --bg-raised: #1e2329;
+  --line: #2d343c;
+  --text: #d6dade;
+  --text-strong: #f1f3f5;
+  --text-muted: #939da8;
+  --link: #8dbbe6;
+  --accent: #5ccfb0;
+
+  /* Cambia estas tres para usar otras letras */
+  --display: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  --sans: "IBM Plex Sans", system-ui, "DejaVu Sans", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html {
+  background: var(--bg);
+  scroll-padding-top: 1.5rem;
+  scrollbar-color: var(--line) transparent;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  font: 1rem/1.7 var(--sans);
+}
+
+a {
+  color: var(--link);
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+a:hover { color: var(--text-strong); text-decoration-color: var(--accent); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+::selection { background: var(--accent); color: var(--bg-side); }
+
+.skip {
+  position: absolute;
+  left: -999rem;
+  z-index: 2;
+  padding: 0.5rem 1rem;
+  background: var(--bg-raised);
+}
+.skip:focus { left: 0.5rem; top: 0.5rem; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr) 15rem;
+  min-height: 100vh;
+}
+
+/* Árbol de artículos */
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.5rem 1rem;
+  background: var(--bg-side);
+  border-right: 1px solid var(--line);
+}
+
+.brand {
+  display: block;
+  margin: 0 0.5rem 1.25rem;
+  color: var(--accent);
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+.brand:hover { color: var(--text-strong); }
+
+.menu { display: none; }
+
+#filtro {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.45rem 0.7rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
+}
+#filtro::placeholder { color: var(--text-muted); opacity: 1; }
+
+#sin-resultados {
+  margin: 0 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.tree .tree {
+  margin-left: 0.6rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--line);
+}
+
+.tree summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+.tree summary::-webkit-details-marker { display: none; }
+
+.tree summary::before {
+  content: "";
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0 0.35rem 0 0.4rem;
+  border: solid var(--text-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.tree details[open] > summary::before { transform: rotate(45deg); }
+
+.tree a {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.4rem;
+  color: var(--text);
+  border-radius: 4px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.tree a.leaf { display: block; margin-left: 1.15rem; }
+.tree a:hover { background: var(--bg-raised); }
+.tree a[aria-current] { color: var(--accent); font-weight: 600; }
+
+/* Artículo */
+
+main {
+  width: 100%;
+  max-width: 66rem;
+  margin: 0 auto;
+  padding: 2.75rem clamp(2rem, 5vw, 5rem) 5rem;
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+  margin-bottom: 1rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.breadcrumbs a { color: inherit; text-decoration: none; }
+.breadcrumbs a:hover { color: var(--accent); }
+
+h1, h2, h3, h4, h5, h6 {
+  margin: 2.2em 0 0.6em;
+  color: var(--text-strong);
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+h1 { margin-top: 0; font-size: 2.75rem; font-weight: 800; letter-spacing: -0.035em; }
+h2 { font-size: 1.65rem; letter-spacing: -0.02em; }
+h3 { font-size: 1.25rem; }
+h4, h5, h6 { font-size: 1.05rem; }
+
+header h1 { margin-bottom: 0.5rem; }
+
+/* Raya de acento bajo el título del artículo */
+header::after {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 3px;
+  margin: 1.1rem 0 2.2rem;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+/* El primer párrafo, como entradilla */
+.prose > p:first-child { color: var(--text-strong); font-size: 1.1rem; }
+
+.anchor {
+  color: var(--text-muted);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+}
+:is(h1, h2, h3, h4, h5, h6):hover .anchor, .anchor:focus { opacity: 1; }
+
+.prose { overflow-wrap: break-word; }
+.prose > :first-child { margin-top: 0; }
+.prose li + li { margin-top: 0.25rem; }
+.prose li::marker { color: var(--text-muted); }
+.prose hr { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--line); }
+
+.prose blockquote {
+  margin: 1.5rem 0;
+  padding: 0.1rem 1.25rem;
+  color: var(--text-muted);
+  border-left: 3px solid var(--accent);
+  font-size: 1.05rem;
+  font-style: italic;
+}
+/* Dentro de las citas, el código y las alertas no van en cursiva */
+.prose blockquote pre, .prose blockquote code { font-style: normal; }
+
+code, kbd {
+  font-family: var(--mono);
+  font-size: 0.875em;
+  /* Sin ligaduras: «->» y «==» se ven tal cual se escriben */
+  font-variant-ligatures: none;
+}
+
+:not(pre) > code, kbd {
+  padding: 0.15em 0.35em;
+  background: var(--bg-raised);
+  border-radius: 4px;
+}
+kbd {
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  color: var(--text-strong);
+}
+
+/* !important: Hugo pone el fondo del resaltado en el propio elemento. */
+.prose pre {
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  background: var(--bg-side) !important;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  font-variant-ligatures: none;
+  line-height: 1.55;
+}
+/* El tamaño lo pone el pre: así los números de línea (que no van en <code>)
+   quedan alineados con el código */
+.prose pre code { font-size: inherit; }
+
+.prose table {
+  display: block;
+  max-width: 100%;
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.prose th, .prose td {
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.prose th { color: var(--text-strong); border-bottom-color: var(--text-muted); }
+.prose tbody tr:hover { background: var(--bg-raised); }
+
+/* Código dentro de listas y citas: el mismo margen que el texto */
+.prose li > pre, .prose li > .highlight, .prose blockquote pre { margin: 0.6rem 0; }
+
+/* Bloques con {linenos=true}: Chroma los pinta como una tabla de dos celdas
+   (números y código) con estilos en línea; se quitan los de .prose table */
+.prose .highlight > div { background: none !important; }
+.prose .highlight table { display: table; width: 100%; margin: 0; }
+.prose .highlight td { padding: 0; border: 0; }
+.prose .highlight tr:hover { background: none; }
+.prose .highlight td:first-child pre {
+  padding-right: 0.6rem;
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  color: var(--text-muted);
+  user-select: none;
+}
+.prose .highlight td:first-child + td { width: 100%; }
+.prose .highlight td:first-child + td pre { border-left: 0; border-radius: 0 8px 8px 0; }
+
+/* Listas de tareas: - [ ] y - [x] */
+.prose li:has(> input[type="checkbox"]),
+.prose li:has(> p > input[type="checkbox"]) { list-style: none; }
+.prose ul:has(> li > input[type="checkbox"]) { padding-left: 1.2rem; }
+.prose input[type="checkbox"] {
+  margin: 0 0.5rem 0 -1.2rem;
+  accent-color: var(--accent);
+  vertical-align: -0.1em;
+}
+
+/* Notas al pie: [^1] */
+.prose .footnote-ref { text-decoration: none; }
+.prose .footnotes {
+  margin-top: 3rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.prose .footnotes hr { margin: 0 0 1rem; }
+
+/* <details><summary>...</summary> ... </details> */
+.prose details {
+  margin: 1.5rem 0;
+  padding: 0.6rem 1rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.prose details summary { cursor: pointer; color: var(--text-strong); font-weight: 600; }
+.prose details[open] summary { margin-bottom: 0.6rem; }
+
+/* Alertas: > [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION] (wiki.js) */
+.prose .alert {
+  --alert: var(--link);
+  color: var(--text);
+  font-size: 1rem;
+  font-style: normal;
+  border-left-color: var(--alert);
+  background: color-mix(in srgb, var(--alert) 8%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+.prose .alert-title { margin-bottom: 0.3rem; color: var(--alert); font-weight: 600; }
+.prose .alert-tip { --alert: var(--accent); }
+.prose .alert-important { --alert: #b493e8; }
+.prose .alert-warning { --alert: #e39a7a; }
+.prose .alert-caution { --alert: #e5736c; }
+
+.image { display: inline-block; max-width: 100%; vertical-align: middle; }
+.image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+/* Imagen sola en su párrafo: todo el ancho, con su proporción */
+.prose figure { margin: 1.75rem 0; }
+.prose figure .image { display: block; }
+.prose figure img { width: 100%; }
+.prose figcaption {
+  margin-top: 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.children {
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.children h2, .toc p {
+  margin: 0 0 0.75rem;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.children a { font-family: var(--display); font-size: 1.1rem; font-weight: 600; }
+.children ul { margin: 0; padding: 0; list-style: none; }
+.children li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.45rem 0;
+}
+.children a { text-decoration: none; }
+.children .count { color: var(--text-muted); font-size: 0.8rem; }
+
+/* Índice de la página */
+
+.toc {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  overflow-y: auto;
+  padding: 3.25rem 1.5rem 2rem 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.toc ul { margin: 0; padding: 0; list-style: none; }
+.toc ul ul { padding-left: 0.9rem; }
+.toc a {
+  display: block;
+  padding: 0.25rem 0;
+  color: var(--text-muted);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.toc a:hover { color: var(--accent); }
+
+@media (max-width: 75rem) {
+  .layout { grid-template-columns: 17rem minmax(0, 1fr); }
+  .toc { display: none; }
+}
+
+@media (max-width: 48rem) {
+  .layout { display: block; }
+  .sidebar {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    height: auto;
+    padding: 0.75rem 1rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { margin: 0; }
+  .menu {
+    display: block;
+    padding: 0.4rem 0.8rem;
+    color: var(--text);
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.875rem;
+  }
+  .drawer { display: none; width: 100%; padding-top: 1rem; }
+  .sidebar.open .drawer { display: block; }
+  main { padding: 1.5rem 1rem 4rem; }
+  h1 { font-size: 1.7rem; }
+}

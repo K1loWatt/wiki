@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="{{ site.Language.Lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ "css/wiki.css" | relURL }}">
+  <script src="{{ "js/wiki.js" | relURL }}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <div class="layout">
+    {{ partial "sidebar.html" . }}
+    <main id="contenido">{{ block "main" . }}{{ end }}</main>
+    {{ partial "toc.html" . }}
+  </div>
+</body>
+</html>

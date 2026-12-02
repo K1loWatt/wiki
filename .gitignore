@@ -1,0 +1,12 @@
+# Los artículos y sus imágenes son privados: nunca se suben.
+# Del sitio de Hugo solo se suben hugo.toml y el tema.
+/content/
+
+# Archivos que genera Hugo
+/public/
+/resources/
+.hugo_build.lock
+
+/dist/
+.vscode/
+.idea/

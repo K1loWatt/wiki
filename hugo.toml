@@ -1,0 +1,30 @@
+baseURL = "http://localhost/"
+title = "Mi wiki"
+theme = "wiki-dark"
+defaultContentLanguage = "es"
+languageCode = "es"
+enableRobotsTXT = false
+disableKinds = ["taxonomy", "term", "rss", "sitemap"]
+
+# La fecha de cada artículo es la de la última vez que guardaste el archivo.
+[frontmatter]
+  lastmod = [":fileModTime", "lastmod", "date"]
+
+[markup.highlight]
+  style = "github-dark"
+  # Con linenos=true en un bloque, los números no se copian con el código
+  lineNumbersInTable = true
+
+# Permite HTML dentro del Markdown (<kbd>, <details>...). La wiki es local y
+# los artículos los escribes tú.
+[markup.goldmark.renderer]
+  unsafe = true
+
+# Una imagen sola en su párrafo no se mete en <p>: el tema la muestra a todo
+# el ancho del contenido (render-image.html, .IsBlock)
+[markup.goldmark.parser]
+  wrapStandAloneImageWithinParagraph = false
+
+[markup.tableOfContents]
+  startLevel = 2
+  endLevel = 3

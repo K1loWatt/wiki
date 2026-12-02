@@ -1,0 +1,40 @@
+name: Release
+
+# Publica una release al subir un tag de versión, por ejemplo v0.1.0.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # docs-cli, para los tests: la serie que pide scripts/wiki.sh
+      - name: Instalar docs-cli
+        run: |
+          min="$(sed -n 's/^DOCS_CLI_MIN="\(.*\)"/\1/p' scripts/wiki.sh)"
+          curl -fsSL https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh | bash -s -- "${min%.*}"
+
+      - name: Comprobar que el tag coincide con la versión
+        run: |
+          version="v$(sed -n 's/^WIKI_VERSION="\(.*\)"/\1/p' scripts/wiki.sh)"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::El tag es $GITHUB_REF_NAME, pero scripts/wiki.sh indica $version"
+            exit 1
+          fi
+
+      - name: Tests y build
+        run: ./build.sh
+
+      - name: Crear la release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.tar.gz
+          fail_on_unmatched_files: true
+          generate_release_notes: true

@@ -1,0 +1,16 @@
+{{- $current := .current -}}
+<ul class="tree">
+  {{- range .pages }}
+  {{- $active := eq .RelPermalink $current.RelPermalink }}
+  <li>
+    {{- if .Pages }}
+    <details{{ if or $active (.IsAncestor $current) }} open{{ end }}>
+      <summary><a href="{{ .RelPermalink }}"{{ if $active }} aria-current="page"{{ end }}>{{ .Title }}</a></summary>
+      {{ partial "tree.html" (dict "pages" .Pages.ByTitle "current" $current) }}
+    </details>
+    {{- else }}
+    <a class="leaf" href="{{ .RelPermalink }}"{{ if $active }} aria-current="page"{{ end }}>{{ .Title }}</a>
+    {{- end }}
+  </li>
+  {{- end }}
+</ul>

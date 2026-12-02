@@ -1,0 +1,3 @@
+name = "wiki-dark"
+description = "Tema oscuro para una wiki local de artículos anidados"
+min_version = "0.123.0"

@@ -1,0 +1,8 @@
+{{- /* Sola en su párrafo (.IsBlock): a todo el ancho del contenido, con el
+     título como pie. Dentro de una frase: a su tamaño, en línea. Sin salto
+     de línea final: la imagen puede ir dentro de un párrafo. */ -}}
+{{- if .IsBlock -}}
+<figure><a class="image" href="{{ .Destination | safeURL }}"><img src="{{ .Destination | safeURL }}" alt="{{ .Text }}"></a>{{ with .Title }}<figcaption>{{ . }}</figcaption>{{ end }}</figure>
+{{- else -}}
+<a class="image" href="{{ .Destination | safeURL }}"><img src="{{ .Destination | safeURL }}" alt="{{ .Text }}"{{ with .Title }} title="{{ . }}"{{ end }}></a>
+{{- end -}}
