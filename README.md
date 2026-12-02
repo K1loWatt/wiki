@@ -9,7 +9,7 @@ usa el blog. Se instala una vez por usuario, aparte de este repo. Este repo
 tiene la configuración y el tema de la wiki, y `scripts/wiki.sh`, el script del
 proyecto que docs carga.
 
-Funciona en Linux. Necesita `git`, `curl`, `vim`, `hugo` (0.123 o posterior) y
+Funciona en Linux. Necesita `curl`, `tar`, `vim`, `hugo` (0.123 o posterior) y
 `firefox`, y docs-cli 0.3.x.
 
 ## Instalación
@@ -30,17 +30,58 @@ instaló, no hace falta repetirlo.
 
 ### 2. La wiki
 
+Sin git ni clave de GitHub: el instalador descarga la última release (un
+`.tar.gz` público) por HTTPS.
+
 ```bash
-git clone <url de este repo>
+curl -fsSL https://raw.githubusercontent.com/K1loWatt/wiki/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/K1loWatt/wiki/main/scripts/install.sh | bash -s -- 0.3.0   # una versión concreta
+```
+
+Deja la wiki instalada en `~/.local/share/wiki` (scripts, `hugo.toml` y tema)
+y el comando en `~/.local/bin/wiki`. Luego:
+
+- comprueba que `docs` está instalado y es compatible con la wiki (docs-cli
+  0.3.x, desde la 0.3.0). Si no, para y muestra el comando del paso 1. No
+  instala ni cambia docs-cli
+- pregunta el alias del proyecto (por defecto, `wiki`) y la ruta de la wiki
+  (por defecto, `~/wiki`) y, si no existe, la crea con la portada. Los
+  artículos viven ahí, nunca en `~/.local/share/wiki`
+- registra la wiki en docs: `docs project add wiki <ruta> ~/.local/share/wiki/scripts/wiki.sh`
+- crea el atajo `~/.local/bin/wiki`, que equivale a `docs --wiki`
+- comprueba Hugo, que hace falta para `wiki view`: no lo instala, pero si
+  falta o es anterior a la 0.123 avisa y muestra cómo instalarlo
+  (`sudo apt install hugo` o desde sus releases de GitHub)
+
+### Actualizar
+
+```bash
+wiki update            # a la última release
+wiki update 0.3.0      # a una versión concreta (o 0.3: la última 0.3.x)
+```
+
+O el mismo comando `curl ... | bash` de la instalación. Compara la versión
+instalada (`wiki version`) con la release: si son la misma no descarga nada; si
+no, sustituye `~/.local/share/wiki` por la nueva y conserva el alias y la ruta
+sin preguntar. **No toca los artículos (`content/`) ni `hugo.toml`.** El tema
+de la wiki (`themes/wiki-dark`) sí se sustituye por el de la release: los
+cambios del tema se hacen en el repo y llegan con una release nueva, no se
+editan en la wiki instalada.
+
+### Desde un clon (desarrollo)
+
+```bash
+git clone https://github.com/K1loWatt/wiki.git
 cd wiki
 bash scripts/install.sh
 ```
 
-Recién clonado, el repo solo trae la configuración (`hugo.toml`), el tema
-(`themes/`) y los scripts: no hay `content/` ni las demás carpetas de Hugo,
-porque los artículos no se suben nunca (mira [Cómo se guardan los
-artículos](#cómo-se-guardan-los-artículos)). El instalador crea `content/` con
-la portada. Si prefieres prepararlo a mano, sin el instalador:
+Así docs usa `scripts/wiki.sh` del clon y, por defecto, la wiki es la carpeta
+del propio repo. Recién clonado, el repo solo trae la configuración
+(`hugo.toml`), el tema (`themes/`) y los scripts: no hay `content/` ni las
+demás carpetas de Hugo, porque los artículos no se suben nunca (mira [Cómo se
+guardan los artículos](#cómo-se-guardan-los-artículos)). El instalador crea
+`content/` con la portada. Si prefieres prepararlo a mano, sin el instalador:
 
 ```bash
 # Las carpetas de un sitio de Hugo. Solo content/ es necesaria; las demás
@@ -55,23 +96,12 @@ hugo server    # compruébalo en http://localhost:1313
 
 `hugo new site . --force` no vale aquí: se niega porque `hugo.toml` ya existe.
 
-El instalador:
-
-- comprueba que `docs` está instalado y es compatible con la wiki (docs-cli
-  0.3.x, desde la 0.3.0). Si no, para y muestra el comando del paso 1. No
-  instala ni cambia docs-cli
-- pregunta el alias del proyecto (por defecto, `wiki`) y la ruta de la wiki
-  (por defecto, la carpeta de este repo, como en el blog) y, si no existe, la crea
-- registra la wiki en docs: `docs project add wiki <ruta> scripts/wiki.sh`
-- crea el atajo `~/.local/bin/wiki`, que equivale a `docs --wiki`
-
-Para actualizar, vuelve a ejecutarlo: no toca los artículos ni el tema de una
-wiki que ya existe.
-
-docs usa `scripts/wiki.sh` de este repo, así que si mueves la carpeta dejan de funcionar hasta que vuelvas a ejecutar
-`bash scripts/install.sh` desde la ruta nueva. Con el mismo alias, el registro
-se actualiza a la ruta nueva. Si usas otro alias, el antiguo se queda en docs
-y lo quitas a mano: `docs project rm <alias antiguo>`.
+Vuelve a ejecutarlo para registrar de nuevo: no toca los artículos, y en una
+wiki que es un clon de git tampoco el tema. Si mueves la carpeta del clon, los
+comandos dejan de funcionar hasta que vuelvas a ejecutar `bash
+scripts/install.sh` desde la ruta nueva. Con el mismo alias, el registro se
+actualiza a la ruta nueva. Si usas otro alias, el antiguo se queda en docs y lo
+quitas a mano: `docs project rm <alias antiguo>`.
 
 ### Versión de docs-cli
 
@@ -148,6 +178,10 @@ descarga nada de internet. El nombre de la wiki se cambia
 en `title`, dentro de `hugo.toml`. Si creas la wiki en otra ruta, se copian
 ahí la configuración y el tema, pero no los artículos.
 
+Los cambios del tema se hacen en el repo y se publican con una release:
+`wiki update` sustituye el tema de la wiki instalada, así que lo que se edite
+ahí a mano se pierde al actualizar.
+
 En la web, la tecla `/` lleva al filtro de artículos, que busca por título.
 
 ## Desarrollo y releases
@@ -160,14 +194,17 @@ scripts/test.sh    # tests, en una carpeta temporal
 Los tests usan el `docs` instalado. Para probar con una copia de docs-cli:
 `DOCS_CLI_DIR=~/docs-cli scripts/test.sh`.
 
-Para publicar una release, cambia `WIKI_VERSION` en `scripts/wiki.sh`, haz
-commit y sube un tag con esa misma versión:
+Para publicar una release, en GitHub: **Actions → Release → Run workflow**,
+con la versión (por ejemplo `0.3.0`). La action cambia `WIKI_VERSION` en
+`scripts/wiki.sh`, instala docs-cli (la versión de `DOCS_CLI_MIN`), pasa los
+tests y, si pasan, hace commit de la versión, crea el tag `v0.3.0` y publica
+`wiki-0.3.0.tar.gz`, con los scripts, la configuración y el tema, pero sin los
+artículos ni el cliente. Es lo que descargan `install.sh` y `wiki update`.
+
+También vale a mano: cambia `WIKI_VERSION`, haz commit y sube un tag con esa
+misma versión:
 
 ```bash
-git tag v0.2.0
-git push origin HEAD v0.2.0
+git tag v0.3.0
+git push origin HEAD v0.3.0
 ```
-
-GitHub Actions instala docs-cli (la versión de `DOCS_CLI_MIN`), pasa los tests y
-publica el `.tar.gz`, con los scripts, la configuración y el tema, pero sin los
-artículos ni el cliente.

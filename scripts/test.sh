@@ -147,6 +147,71 @@ fake_docs "$MIN"
 check "docs con la versión mínima: va" test "$(wiki '' path)" = "$W"
 install -m 755 "$REAL_DOCS" "$DOCS"
 
+# Instalar y actualizar desde releases (sin git): releases falsas en file://
+REL="$TMP/releases"
+make_release() {  # $1 = versión → $REL/v$1/wiki-$1.tar.gz
+    local name="wiki-$1" src="$TMP/rel-src"
+    rm -rf "$src"; mkdir -p "$src/$name/scripts" "$REL/v$1"
+    cp -r "$ROOT/hugo.toml" "$ROOT/themes" "$src/$name/"
+    cp "$ROOT/scripts/install.sh" "$src/$name/scripts/"
+    sed "s/^WIKI_VERSION=.*/WIKI_VERSION=\"$1\"/" "$ROOT/scripts/wiki.sh" > "$src/$name/scripts/wiki.sh"
+    echo "/* $1 */" >> "$src/$name/themes/wiki-dark/static/css/wiki.css"
+    tar -czf "$REL/v$1/$name.tar.gz" -C "$src" "$name"
+    RELEASES_JSON="${RELEASES_JSON:+$RELEASES_JSON,}{\"tag_name\": \"v$1\", \"draft\": false, \"prerelease\": false}"
+    echo "[$RELEASES_JSON]" > "$REL/releases.json"
+}
+RELEASES_JSON=""
+make_release 9.0.0
+make_release 9.1.0
+export WIKI_RELEASES_URL="file://$REL/releases.json" WIKI_DOWNLOAD_URL="file://$REL"
+APP="$XDG_DATA_HOME/wiki"
+G="$TMP/descargada"
+get() { bash -s -- "$@" < "$ROOT/scripts/install.sh"; }   # como curl | bash
+
+export XDG_CONFIG_HOME="$TMP/get-config"
+mv "$WIKI" "$TMP/wiki.atajo"
+# Sin atajo, pregunta alias y ruta (aquí, por la entrada, porque no hay terminal)
+printf 'wiki\n%s\n' "$G" | bash "$ROOT/scripts/install.sh" update 9.0.0 >/dev/null 2>&1
+check "descarga: instala la 9.0.0"      test "$(sed -n 's/^WIKI_VERSION="\(.*\)"/\1/p' "$APP/scripts/wiki.sh")" = 9.0.0
+check "descarga: sin artículos en app"  test ! -e "$APP/content"
+check "descarga: crea la wiki"          test -f "$G/content/_index.md"
+check "descarga: registra su wiki.sh"   grep -qF "$APP/scripts/wiki.sh" "$XDG_CONFIG_HOME/docs-cli/projects"
+check "wiki version dice 9.0.0"         has "$(wiki '' version)" "wiki 9.0.0"
+echo "mi artículo" >> "$G/content/_index.md"
+out="$(get 2>&1)"
+check "actualiza a la última"           has "$out" "9.0.0 → 9.1.0"
+check "sin preguntar"                   has "$out" "Se mantiene el proyecto 'wiki'"
+check "wiki version dice 9.1.0"         has "$(wiki '' version)" "wiki 9.1.0"
+check "actualizar conserva artículos"   grep -q "mi artículo" "$G/content/_index.md"
+check "actualizar cambia el tema"       grep -qF "/* 9.1.0 */" "$G/themes/wiki-dark/static/css/wiki.css"
+check "y quita el anterior"            fails_grep "/* 9.0.0 */" "$G/themes/wiki-dark/static/css/wiki.css"
+out="$(get 2>&1)"
+check "si está al día, no descarga"     fails_grep "Descargando" <(echo "$out")
+out="$(wiki '' update 9.0 2>&1)"
+check "wiki update <versión>"           has "$(wiki '' version)" "wiki 9.0.0"
+out="$(get 7 2>&1)"
+check "versión que no existe: para"     has "$out" "no hay ninguna release 7"
+check "y deja la instalada"             has "$(wiki '' version)" "wiki 9.0.0"
+out="$(printf 'otra\n%s\n' "$APP" | bash "$APP/scripts/install.sh" 2>&1)"
+check "no deja usar la carpeta de app"  has "$out" "se sustituye al actualizar"
+unset WIKI_RELEASES_URL WIKI_DOWNLOAD_URL
+export XDG_CONFIG_HOME="$TMP/config"
+mv "$TMP/wiki.atajo" "$WIKI"
+
+# Hugo: no se instala, pero se dice cómo si falta o es antiguo
+printf '#!/bin/sh\necho "hugo v0.110.0 linux/amd64"\n' > "$TMP/bin/hugo"; chmod +x "$TMP/bin/hugo"
+out="$(printf '\n\n' | bash "$ROOT/scripts/install.sh" 2>&1)"
+check "hugo antiguo: avisa"             has "$out" "hugo 0.110.0 es antiguo"
+check "y dice cómo instalarlo"          has "$out" "sudo apt install hugo"
+printf '#!/bin/sh\necho "hugo v0.131.0+extended linux/amd64"\n' > "$TMP/bin/hugo"
+out="$(printf '\n\n' | bash "$ROOT/scripts/install.sh" 2>&1)"
+check "hugo nuevo: no avisa"            fails_grep "hugo" <(grep '!' <<< "$out")
+rm "$TMP/bin/hugo"
+out="$(printf '\n\n' | PATH="$TMP/bin:/usr/bin:/bin" bash "$ROOT/scripts/install.sh" 2>&1)"
+if ! PATH="$TMP/bin:/usr/bin:/bin" command -v hugo >/dev/null; then
+    check "sin hugo: avisa"             has "$out" "hugo no está instalado"
+fi
+
 wiki 'Linux\nn\n' new >/dev/null
 wiki 'Redes\nn\n' new linux >/dev/null
 check "wiki new anida"                  test -f "$C/linux/redes/_index.md" -a -d "$C/linux/redes/images"

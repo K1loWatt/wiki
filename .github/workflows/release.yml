@@ -1,13 +1,27 @@
 name: Release
 
-# Publica una release al subir un tag de versión, por ejemplo v0.1.0.
+# Publica una release de la wiki (wiki-<versión>.tar.gz), que es lo que
+# descarga scripts/install.sh. Dos formas:
+#   - Manual: Actions → Release → Run workflow, con la versión (p. ej. 0.3.0).
+#     Cambia WIKI_VERSION en scripts/wiki.sh, hace commit en la rama elegida,
+#     crea el tag v<versión> y publica la release.
+#   - Subiendo un tag v<versión> que coincida con WIKI_VERSION.
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión (sin v), por ejemplo 0.3.0"
+        required: true
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -15,26 +29,71 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Versión
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            version="${INPUT_VERSION#v}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          if ! printf '%s' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Versión no válida: '$version' (usa 0.3.0)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Comprobar que el tag no existe
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${{ steps.version.outputs.version }}" >/dev/null; then
+            echo "::error::El tag v${{ steps.version.outputs.version }} ya existe"
+            exit 1
+          fi
+
+      - name: Poner la versión en scripts/wiki.sh
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          sed -i 's/^WIKI_VERSION=".*"/WIKI_VERSION="${{ steps.version.outputs.version }}"/' scripts/wiki.sh
+
+      - name: Comprobar que la versión coincide con scripts/wiki.sh
+        run: |
+          current="$(sed -n 's/^WIKI_VERSION="\(.*\)"/\1/p' scripts/wiki.sh)"
+          if [ "$current" != "${{ steps.version.outputs.version }}" ]; then
+            echo "::error::La release es v${{ steps.version.outputs.version }}, pero scripts/wiki.sh indica $current"
+            exit 1
+          fi
+
       # docs-cli, para los tests: la versión que pide scripts/wiki.sh
       - name: Instalar docs-cli
         run: |
           min="$(sed -n 's/^DOCS_CLI_MIN="\(.*\)"/\1/p' scripts/wiki.sh)"
           curl -fsSL https://raw.githubusercontent.com/K1loWatt/docs-cli/main/get.sh | bash -s -- "$min"
 
-      - name: Comprobar que el tag coincide con la versión
-        run: |
-          version="v$(sed -n 's/^WIKI_VERSION="\(.*\)"/\1/p' scripts/wiki.sh)"
-          if [ "$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::El tag es $GITHUB_REF_NAME, pero scripts/wiki.sh indica $version"
-            exit 1
-          fi
-
       - name: Tests y build
         run: ./build.sh
+
+      # Solo si todo ha pasado: commit de la versión y tag
+      - name: Commit y tag
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet scripts/wiki.sh; then
+            git commit -m "release: v$v" scripts/wiki.sh
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+          git tag "v$v"
+          git push origin "v$v"
 
       - name: Crear la release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: v${{ steps.version.outputs.version }}
           files: dist/*.tar.gz
           fail_on_unmatched_files: true
           generate_release_notes: true

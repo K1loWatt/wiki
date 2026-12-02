@@ -35,7 +35,16 @@ SECTION=""
 hook_usage() {
     cat <<HELP
   version                  versión de la wiki y de docs-cli
+  update [versión]         actualiza la wiki a la última release (o a esa);
+                           no toca los artículos
 HELP
+}
+
+# Carpeta de este script (docs lo carga con source y su ruta completa)
+WIKI_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+cmd_update() {
+    bash "$WIKI_SCRIPTS_DIR/install.sh" update "$@"
 }
 
 cmd_version() {
